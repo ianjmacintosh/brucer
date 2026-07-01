@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brucer - Prioritizer</title>
+</head>
+<body>
+  <h1>Brucer</h1>
+  <p>Add items and prioritize. Priority = (Value / Effort) &times; Confidence</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Value</th>
+        <th>Effort</th>
+        <th>Confidence</th>
+        <th>Priority</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="items"></tbody>
+    <tfoot>
+      <tr>
+        <td><input type="text" id="new-item" aria-label="Item"></td>
+        <td><input type="number" id="new-value" aria-label="Value" step="any"></td>
+        <td><input type="number" id="new-effort" aria-label="Effort" step="any"></td>
+        <td><input type="number" id="new-confidence" aria-label="Confidence" step="any"></td>
+        <td></td>
+        <td><button type="button" id="add-btn">Add</button></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var items = [];
+      var tbody = document.getElementById("items");
+
+      function computePriority(value, effort, confidence) {
+        if (effort === 0) return NaN;
+        return (value / effort) * confidence;
+      }
+
+      function formatPriority(p) {
+        if (!isFinite(p)) return "-";
+        return String(Math.round(p * 100) / 100);
+      }
+
+      function render() {
+        tbody.textContent = "";
+        items.forEach(function (item, index) {
+          var tr = document.createElement("tr");
+
+          tr.appendChild(makeEditableCell(index, "item", "text"));
+          tr.appendChild(makeEditableCell(index, "value", "number"));
+          tr.appendChild(makeEditableCell(index, "effort", "number"));
+          tr.appendChild(makeEditableCell(index, "confidence", "number"));
+
+          var priorityCell = document.createElement("td");
+          priorityCell.textContent = formatPriority(
+            computePriority(item.value, item.effort, item.confidence)
+          );
+          tr.appendChild(priorityCell);
+
+          var actionCell = document.createElement("td");
+          var removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.textContent = "Remove";
+          removeBtn.addEventListener("click", function () {
+            items.splice(index, 1);
+            render();
+          });
+          actionCell.appendChild(removeBtn);
+          tr.appendChild(actionCell);
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      function makeEditableCell(index, field, type) {
+        var td = document.createElement("td");
+        var input = document.createElement("input");
+        input.type = type;
+        if (type === "number") input.step = "any";
+        input.value = items[index][field];
+        input.setAttribute("aria-label", field);
+        input.addEventListener("input", function () {
+          if (type === "number") {
+            items[index][field] = input.value === "" ? NaN : Number(input.value);
+          } else {
+            items[index][field] = input.value;
+          }
+          // Update only the priority cell for this row.
+          var priorityCell = td.parentNode.children[4];
+          priorityCell.textContent = formatPriority(
+            computePriority(
+              items[index].value,
+              items[index].effort,
+              items[index].confidence
+            )
+          );
+        });
+        td.appendChild(input);
+        return td;
+      }
+
+      function addItem() {
+        var name = document.getElementById("new-item").value;
+        var valueRaw = document.getElementById("new-value").value;
+        var effortRaw = document.getElementById("new-effort").value;
+        var confidenceRaw = document.getElementById("new-confidence").value;
+
+        items.push({
+          item: name,
+          value: valueRaw === "" ? NaN : Number(valueRaw),
+          effort: effortRaw === "" ? NaN : Number(effortRaw),
+          confidence: confidenceRaw === "" ? NaN : Number(confidenceRaw)
+        });
+
+        document.getElementById("new-item").value = "";
+        document.getElementById("new-value").value = "";
+        document.getElementById("new-effort").value = "";
+        document.getElementById("new-confidence").value = "";
+        document.getElementById("new-item").focus();
+
+        render();
+      }
+
+      document.getElementById("add-btn").addEventListener("click", addItem);
+
+      render();
+    })();
+  </script>
+</body>
+</html>
